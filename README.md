@@ -1,71 +1,66 @@
-# Introduction
+# Python Comware7 Ansible Library
 
-This project contains Ansible modules and Python3 library that can be used to automate H3C Comware 7 switches. The modules rely on NETCONF to communicate with the device for making configuration changes and getting operational data back such as LLDP neighbors, OS, serial number, uptime, and active interfaces on the device.
+Python library for integrating **Ansible** with the **Comware7** embedded system, enabling automation of inventory and device orchestration.  
 
-# Python Support
-  * Python 3.7.4+
-  
-# Ansible Support
-  * Ansible 2.10.4+
+## Installation
 
-# Getting Started
-To get started, see the [demo](demo/) for detailed steps.  
-  
-# Documentation
-The [list](docs/README.md) of Ansible modules  and more detailed summary of each module can be found in [docs](docs/).  
+### Create a new virtual environment
 
-## ansible-doc
-ansible-doc is a utility that offers users built-in "man-page-like" docs for Ansible modules.  
-This is a great command line utility to reference to understand the parameters each module supports.  
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
-ansible-doc -M library/ comware_vlan
+
+### Install the package
+
+```bash
+pip install pycw7-ansible
 ```
-The -M flag here specifies the directory in which the modules reside.   
-The following output shows the result of checking the comware_vlan module document.  
+
+## Usage
+
+### Open Connection
+
+To open a connection, you need to create a dictionary with the device parameters and pass it to the COM7 class, then call the open method, as shown below:
+
+```python
+>>> from pycw7_ansible.comware import COM7
+>>> HOST_IP = "10.100.73.119"
+>>> USERNAME = "ped"
+>>> PASSWORD = "Admin@1234"
+>>> PORT = 830
+>>> args = dict(host=HOST_IP, username=USERNAME, password=PASSWORD, port=PORT)
+>>> device = COM7(**args)
+>>> device.open()
+<ncclient.manager.Manager object at 0x7c5536f51d60>
 ```
-$ ansible-doc comware_vlan
-> COMWARE_VLAN
 
-  Manage VLAN resources and attributes for Comware v7 devices
+---
+### Running Command Example
 
-Options (= is mandatory):
+To get run a command, you need to call the `cli_display` or `cli_config` method, as shown below:
 
-- descr
-        Description for the VLAN (Choices: ) [Default: None]
+```python
+>>> command = device.cli_config("vlan 1 \n name VLAN 0001 \n description VLAN-1-MANAGEMENT")
+>>> print(command)
+{'vlanid': '1', 'name': 'VLAN 0001', 'descr': 'VLAN-1-MANAGEMENT'}
 
-= hostname
-        IP Address or hostname of the Comware v7 device that has
-        NETCONF enabled (Choices: ) [Default: None]
-
-- name
-        Name to configure for the specified VLAN ID (Choices: )
-        [Default: None]
-
-= password
-        Password used to login to the switch (Choices: ) [Default:
-        None]
-
-= port
-        NETCONF port number (Choices: ) [Default: 830]
-
-= username
-        Username used to login to the switch (Choices: ) [Default:
-        None]
-
-= vlanid
-        VLAN ID to configure (Choices: ) [Default: None]
-
-
-# ensure VLAN 10 exists
-- comware_vlan: vlanid=10 name=VLAN10_WEB descr=LOCALSEGMENT state=present username={{ username }} password={{ pas
-
-# update name and descr
-- comware_vlan: vlanid=10 name=WEB10 descr=WEBDESCR state=present username={{ username }} password={{ password }} 
-
-# ensure VLAN 10 does not exist
-- comware_vlan: vlanid=10 state=absent username={{ username }} password={{ password }} hostname={{ inventory_hostn
+>>> command = device.cli_display("display vlan 1")
+>>> print(command)
+{'vlanid': '1', 'name': 'VLAN 0001', 'descr': 'VLAN-1-MANAGEMENT'}
 ```
 
 
+---
+### Getting Example Configuration
 
+To get the configuration of a feature, you need to create an instance of the feature class and call the get_config method, as shown below:
 
+```python
+>>> from pycw7_ansible.features.vlan import Vlan
+>>> vlan1 = Vlan(device, "1")
+>>> config = vlan1.get_config()
+>>> print(config)
+{'vlanid': '1', 'name': 'VLAN 0001', 'descr': 'VLAN-1-MANAGEMENT'}
+```
